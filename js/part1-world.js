@@ -344,7 +344,7 @@ const W = {
   buildings:[],archetypes:[],collGrid:{},doors:[],doorMesh:null,windowMat:null,lampMat:null,
   lamps:[],trees:[],interior:null,interiorFor:null,waypoint:null,stars:null,fireflies:null,
   ballSpawn:{x:0,z:215},field:{x:0,z:215,w:100,d:64},stats:{b:0,a:0},
-  pools:{},unit:{},mats:{},labels:[],sunSprite:null,clouds=[],
+  pools:{},unit:{},mats:{},labels:[],sunSprite:null,clouds:[],
   nightF:0,quality:'med',
 
   async init(prog){
