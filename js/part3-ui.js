@@ -497,7 +497,7 @@ const UI = {
     $('admAudio').innerHTML=html;
     $('admAudio').querySelectorAll('input[type=file]').forEach(inp=>inp.onchange=()=>{
       const f=inp.files[0];if(!f)return;
-      if(f.size>2*1024*1024){UI.toast('File maks 2 MB (disimpan sebagai data di database).','bad');return}
+      if(f.size>10*1024*1024){UI.toast('File maks 2 MB (disimpan sebagai data di database).','bad');return}
       const slot=inp.dataset.slot;
 (async()=>{
   let url;
