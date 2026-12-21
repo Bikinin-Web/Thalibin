@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pesantren Alam Thalibin — Dunia Santri 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&family=Amiri:wght@400;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --emr:#0d3b2e; --emr2:#14523f; --emr3:#1c6b52; --gold:#d4a017; --gold2:#f2c14e; --cream:#f6efe0; --cream2:#e9dcc3;
+  --terra:#c4572e; --sky:#3d9be9; --night:#0a1420; --ink:#12211b; --paper:#fbf6ea;
+  --ok:#3ecf8e; --warn:#f5a623; --bad:#e5484d; --info:#4cc3ff; --vio:#a78bfa; --cyan:#39d0d8;
+  --glass:rgba(10,32,25,.82); --glass2:rgba(13,44,34,.92); --line:rgba(212,160,23,.35); --line2:rgba(212,160,23,.6);
+  --sh:0 12px 40px rgba(0,0,0,.45); --r:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--night);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--cream)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:rgba(13,59,46,.5);border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--gold),#8a6a10);border-radius:8px;border:2px solid rgba(13,59,46,.6)}
+::-webkit-scrollbar-thumb:hover{background:var(--gold2)}
+*{scrollbar-width:thin;scrollbar-color:var(--gold) rgba(13,59,46,.5)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(4,12,9,.55) 100%)}
+.hidden{display:none!important}
+.ar{font-family:'Amiri',serif}
+.kufi{font-family:'Reem Kufi',sans-serif}
+/* ---------- LOADING ---------- */
+#loading{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(1200px 700px at 50% 20%,#14523f 0%,#0d3b2e 45%,#071d16 100%)}
+#loading .bism{font-size:clamp(26px,4vw,44px);color:var(--gold2);text-shadow:0 0 30px rgba(242,193,78,.4)}
+#loading h1{font-family:'Reem Kufi';font-size:clamp(22px,3.4vw,40px);letter-spacing:2px;color:var(--cream)}
+#loading .sub{color:var(--cream2);opacity:.8;font-size:14px;letter-spacing:3px;text-transform:uppercase}
+#loadTrack{width:min(440px,80vw);height:10px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid var(--line);overflow:hidden}
+#loadBar{height:100%;width:0%;border-radius:8px;background:linear-gradient(90deg,var(--terra),var(--gold),var(--gold2));transition:width .3s;box-shadow:0 0 14px rgba(242,193,78,.7)}
+#loadStat{font-size:13px;color:var(--gold2);min-height:18px}
+#loadTip{font-size:13px;color:var(--cream2);opacity:.75;max-width:420px;text-align:center;padding:0 20px}
+.mosq{font-size:56px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5));animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+/* ---------- AUTH ---------- */
+#auth{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:linear-gradient(105deg,rgba(7,25,19,.92) 0%,rgba(7,25,19,.72) 45%,rgba(7,25,19,.25) 100%)}
+.authCard{width:min(430px,92vw);background:var(--glass2);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--sh);backdrop-filter:blur(14px);max-height:92vh;overflow-y:auto}
+.authCard .bism{color:var(--gold2);font-size:24px;text-align:center}
+.authCard h2{font-family:'Reem Kufi';text-align:center;font-size:24px;margin:6px 0 2px;letter-spacing:1px}
+.authCard .tag{text-align:center;font-size:12px;color:var(--cream2);opacity:.75;margin-bottom:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--cream2);font-weight:700;cursor:pointer;font-family:inherit}
+.tabs button.on{background:linear-gradient(135deg,var(--gold),#a87c0e);color:#1c1503;border-color:var(--gold2)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold2);margin-bottom:5px;font-weight:700}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--cream);font-family:inherit;font-size:14px;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(242,193,78,.15)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:11px;border:1px solid var(--line2);background:linear-gradient(135deg,var(--gold),#a87c0e);color:#1c1503;font-weight:800;font-family:inherit;font-size:14px;cursor:pointer;transition:transform .12s,box-shadow .12s;box-shadow:0 4px 16px rgba(212,160,23,.3)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(212,160,23,.45)}
+.btn:active{transform:translateY(0)}
+.btn.full{width:100%}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--cream);border-color:var(--line)}
+.btn.danger{background:linear-gradient(135deg,#e5484d,#9c2a2e);color:#fff;border-color:#ff8a8e}
+.btn.small{padding:7px 12px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+#authErr{color:#ff9a9e;font-size:13px;min-height:18px;margin:6px 0;text-align:center}
+#authDemo{font-size:11.5px;color:var(--cream2);opacity:.7;margin-top:12px;line-height:1.7;border-top:1px dashed var(--line);padding-top:10px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.badge.local{background:rgba(245,166,35,.18);color:var(--warn);border:1px solid rgba(245,166,35,.5)}
+.badge.cloud{background:rgba(62,207,142,.15);color:var(--ok);border:1px solid rgba(62,207,142,.5)}
+/* ---------- TOPBAR ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(180deg,rgba(6,20,15,.9),rgba(6,20,15,.55) 80%,transparent);pointer-events:none}
+#topbar>*{pointer-events:auto}
+#logo{display:flex;align-items:center;gap:9px;font-family:'Reem Kufi';font-size:16px;letter-spacing:1px;color:var(--gold2);text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#logo .ic{font-size:22px}
+#clockBox{margin-left:auto;display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 14px;cursor:pointer}
+#clockTime{font-size:20px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums}
+#clockDate{font-size:11px;color:var(--cream2);line-height:1.3}
+#clockHijri{font-size:11px;color:var(--gold2);opacity:.9}
+.tbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);color:var(--cream);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.tbtn:hover{background:var(--emr3);border-color:var(--gold2)}
+#speedSel{background:var(--glass);border:1px solid var(--line);color:var(--gold2);border-radius:10px;padding:8px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer}
+/* ---------- HUD LEFT ---------- */
+#hudLeft{position:fixed;top:64px;left:12px;z-index:30;width:236px;display:flex;flex-direction:column;gap:9px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:12px;backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#playerCard{display:flex;gap:10px;align-items:center}
+#pAvatar{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--emr3),var(--emr));border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+#pName{font-weight:800;font-size:14px}
+#pRank{font-size:11.5px;color:var(--gold2);font-weight:700}
+#xpWrap{height:7px;background:rgba(0,0,0,.45);border-radius:6px;margin-top:5px;overflow:hidden;border:1px solid rgba(212,160,23,.25)}
+#xpBar{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:6px;transition:width .4s;box-shadow:0 0 8px rgba(242,193,78,.8)}
+#xpText{font-size:10px;color:var(--cream2);opacity:.8;margin-top:3px}
+.need{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.need:last-child{margin-bottom:0}
+.need .ic{width:20px;text-align:center;font-size:14px}
+.need .tr{flex:1;height:9px;background:rgba(0,0,0,.45);border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.need .fl{height:100%;border-radius:6px;transition:width .5s}
+.need .vl{width:30px;font-size:10.5px;text-align:right;color:var(--cream2);font-variant-numeric:tabular-nums}
+#needHunger .fl{background:linear-gradient(90deg,#b8741a,var(--warn))}
+#needThirst .fl{background:linear-gradient(90deg,#1a7fb8,var(--cyan))}
+#needEnergy .fl{background:linear-gradient(90deg,#6d4fc4,var(--vio))}
+#needHealth .fl{background:linear-gradient(90deg,#b3282d,var(--ok))}
+#wallet{display:flex;gap:8px}
+.coin{flex:1;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.coin .ci{font-size:17px}
+.coin b{font-size:15px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.coin span{font-size:9.5px;color:var(--cream2);text-transform:uppercase;letter-spacing:1px;display:block}
+#chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:10px;font-weight:800;padding:3px 9px;border-radius:14px;letter-spacing:.5px}
+.chip.wudhu{background:rgba(57,208,216,.16);color:var(--cyan);border:1px solid rgba(57,208,216,.5)}
+.chip.puasa{background:rgba(167,139,250,.16);color:var(--vio);border:1px solid rgba(167,139,250,.5)}
+.chip.sakit{background:rgba(229,72,77,.16);color:#ff9a9e;border:1px solid rgba(229,72,77,.5)}
+.chip.libur{background:rgba(62,207,142,.16);color:var(--ok);border:1px solid rgba(62,207,142,.5)}
+/* ---------- HUD RIGHT ---------- */
+#hudRight{position:fixed;top:64px;right:12px;z-index:30;width:212px;display:flex;flex-direction:column;gap:9px}
+#minimap{width:100%;height:190px;border-radius:10px;border:1px solid var(--line);background:#0a1f18;cursor:pointer;display:block}
+#missionCard{border-left:3px solid var(--gold)}
+#mKicker{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:var(--gold2);font-weight:800}
+#mTitle{font-weight:800;font-size:14px;margin:3px 0}
+#mDesc{font-size:11.5px;color:var(--cream2);line-height:1.5}
+#mLoc{font-size:11px;color:var(--cyan);margin-top:5px;font-weight:700}
+#mTimer{font-size:12px;color:var(--gold2);font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+#mBtns{display:flex;gap:6px;margin-top:8px}
+/* ---------- BOTTOM ---------- */
+#hotbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:7px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px;backdrop-filter:blur(10px)}
+.hbtn{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--cream);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit;transition:all .15s}
+.hbtn .i{font-size:19px}
+.hbtn .l{font-size:8.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--cream2)}
+.hbtn:hover{background:var(--emr3);border-color:var(--gold2);transform:translateY(-3px)}
+.hbtn.on{background:linear-gradient(135deg,var(--gold),#a87c0e);color:#1c1503}
+.hbtn.on .l{color:#3a2c05}
+.hbtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+#interactPrompt{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);z-index:31;background:var(--glass2);border:1px solid var(--gold2);border-radius:12px;padding:9px 18px;font-size:13.5px;font-weight:700;display:none;box-shadow:0 0 24px rgba(242,193,78,.25);animation:pulseP 1.6s infinite}
+#interactPrompt b{color:var(--gold2);background:rgba(242,193,78,.15);border:1px solid var(--gold2);border-radius:6px;padding:1px 8px;margin-right:8px;font-size:12px}
+@keyframes pulseP{0%,100%{box-shadow:0 0 14px rgba(242,193,78,.2)}50%{box-shadow:0 0 30px rgba(242,193,78,.45)}}
+#eventBanner{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:35;background:linear-gradient(135deg,rgba(196,87,46,.92),rgba(140,50,20,.92));border:1px solid var(--gold2);border-radius:12px;padding:8px 20px;font-size:13px;font-weight:800;display:none;box-shadow:var(--sh);text-align:center;max-width:80vw}
+/* ---------- CHAT ---------- */
+#chatPanel{position:fixed;left:12px;bottom:14px;z-index:32;width:320px;max-width:calc(100vw - 24px);background:var(--glass2);border:1px solid var(--line);border-radius:16px;display:none;flex-direction:column;overflow:hidden;box-shadow:var(--sh)}
+#chatHead{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.25)}
+#chatHead .t{font-weight:800;font-size:13px;color:var(--gold2);margin-right:auto}
+.ctab{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--cream2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.ctab.on{background:var(--gold);color:#1c1503;border-color:var(--gold2)}
+#chatLog{height:210px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.msg{font-size:12.5px;line-height:1.45;animation:msgIn .25s}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.msg b{color:var(--gold2)}
+.msg.sys{color:var(--cyan);font-style:italic;font-size:11.5px}
+.msg .tm{font-size:9.5px;color:var(--cream2);opacity:.55;margin-left:6px}
+#chatIn{display:flex;gap:7px;padding:9px;border-top:1px solid var(--line)}
+#chatInput{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--cream);font-family:inherit;font-size:13px;outline:none}
+/* ---------- PANELS ---------- */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(4,14,10,.66);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.panel{width:min(680px,94vw);max-height:88vh;background:var(--glass2);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden;animation:panelIn .28s cubic-bezier(.2,1.2,.4,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.panel.wide{width:min(900px,96vw)}
+.pHead{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,rgba(212,160,23,.12),transparent)}
+.pHead h3{font-family:'Reem Kufi';font-size:19px;color:var(--gold2);letter-spacing:1px;flex:1}
+.pHead .x{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--cream);font-size:15px;cursor:pointer}
+.pHead .x:hover{background:var(--bad);border-color:#ff8a8e}
+.pBody{padding:18px 20px;overflow-y:auto}
+.pTabs{display:flex;gap:6px;padding:10px 20px 0;flex-wrap:wrap}
+.ptab{padding:7px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--cream2);font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+.ptab.on{background:var(--gold);color:#1c1503;border-color:var(--gold2)}
+.itemRow{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,.03);transition:border-color .15s}
+.itemRow:hover{border-color:var(--gold2)}
+.itemRow .ii{font-size:24px;width:36px;text-align:center}
+.itemRow .it{flex:1}
+.itemRow .it b{font-size:13.5px;display:block}
+.itemRow .it span{font-size:11.5px;color:var(--cream2)}
+.price{font-weight:800;color:var(--gold2);font-size:13px;white-space:nowrap}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th{text-align:left;padding:8px 10px;color:var(--gold2);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--line2)}
+table.tbl td{padding:8px 10px;border-bottom:1px solid rgba(212,160,23,.15);color:var(--cream)}
+.note{font-size:12px;color:var(--cream2);background:rgba(76,195,255,.08);border:1px solid rgba(76,195,255,.3);border-radius:10px;padding:10px 13px;line-height:1.6;margin-bottom:12px}
+.note.warn{background:rgba(245,166,35,.08);border-color:rgba(245,166,35,.4)}
+.note.gold{background:rgba(212,160,23,.08);border-color:var(--line)}
+/* ---------- PRAYER ---------- */
+#prayHUD{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:45;text-align:center;pointer-events:none;display:none}
+#prayPhase{font-family:'Reem Kufi';font-size:26px;color:var(--gold2);text-shadow:0 2px 16px rgba(0,0,0,.8);letter-spacing:2px}
+#prayRakaat{font-size:14px;color:var(--cream);margin-top:4px;font-weight:700}
+#prayText{font-family:'Amiri',serif;font-size:21px;color:var(--cream);margin-top:12px;max-width:520px;text-shadow:0 2px 10px rgba(0,0,0,.9);line-height:1.8}
+#prayBar{width:220px;height:5px;background:rgba(0,0,0,.5);border-radius:4px;margin:14px auto 0;overflow:hidden;border:1px solid var(--line)}
+#prayBarF{height:100%;background:var(--gold2);width:0%}
+/* ---------- QUIZ ---------- */
+.qOpt{display:block;width:100%;text-align:left;padding:12px 15px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--cream);font-family:inherit;font-size:13.5px;cursor:pointer;margin-bottom:8px;transition:all .15s}
+.qOpt:hover{border-color:var(--gold2);background:rgba(212,160,23,.1)}
+.qOpt.right{background:rgba(62,207,142,.2);border-color:var(--ok)}
+.qOpt.wrong{background:rgba(229,72,77,.2);border-color:var(--bad)}
+#quizQ{font-size:15.5px;font-weight:700;line-height:1.6;margin-bottom:14px}
+#quizProg{font-size:11px;color:var(--gold2);font-weight:800;letter-spacing:1px;margin-bottom:8px}
+/* ---------- PHONE ---------- */
+#phoneUI{position:fixed;right:18px;bottom:80px;z-index:55;width:270px;height:520px;background:linear-gradient(160deg,#1a1a1f,#0c0c10);border:3px solid #2c2c34;border-radius:34px;box-shadow:0 20px 60px rgba(0,0,0,.7),inset 0 0 0 2px #000;display:none;flex-direction:column;overflow:hidden}
+#phoneNotch{height:24px;background:#000;border-radius:0 0 16px 16px;width:120px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+#phoneNotch::after{content:'';width:8px;height:8px;border-radius:50%;background:#1c2c3a}
+#phoneTime{text-align:center;font-size:11px;color:#9ab;padding:6px;font-weight:700}
+#phoneScreen{flex:1;overflow-y:auto;padding:12px}
+.appGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 4px}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:none;border:none;color:#cde;font-family:inherit}
+.app .ai{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.app span{font-size:10px;font-weight:700}
+#phoneHome{height:34px;display:flex;align-items:center;justify-content:center}
+#phoneHome button{width:110px;height:5px;border-radius:4px;background:#556;border:none;cursor:pointer}
+.phView{display:none}
+.phView.on{display:block}
+.phBack{background:none;border:none;color:#7fb3ff;font-size:12px;cursor:pointer;font-family:inherit;font-weight:700;margin-bottom:8px}
+#gallery{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#gallery img{width:100%;border-radius:8px;border:1px solid #334;cursor:pointer}
+/* ---------- FULLSCREEN STATES ---------- */
+.stateScreen{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px}
+.stateScreen.open{display:flex}
+#screenSick{background:radial-gradient(900px 600px at 50% 30%,#2a1418,#12080a)}
+#screenBan{background:radial-gradient(900px 600px at 50% 30%,#2a1a08,#120b04)}
+#screenSleep{background:radial-gradient(1000px 700px at 50% 20%,#0d1b33,#05080f);z-index:70}
+.stateScreen .big{font-size:64px;animation:float 3s ease-in-out infinite}
+.stateScreen h2{font-family:'Reem Kufi';font-size:26px;color:var(--gold2)}
+.stateScreen p{color:var(--cream2);max-width:460px;line-height:1.7;font-size:14px}
+.countdown{font-size:30px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;background:rgba(0,0,0,.4);border:1px solid var(--line2);border-radius:14px;padding:12px 26px}
+#sleepStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20% 30%,#fff8,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff6,transparent),radial-gradient(2px 2px at 85% 60%,#fff7,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#fff5,transparent),radial-gradient(2px 2px at 55% 45%,#fff8,transparent);animation:twinkle 3s infinite}
+@keyframes twinkle{0%,100%{opacity:.6}50%{opacity:1}}
+/* ---------- LEVEL UP ---------- */
+#panelLevel .panel{border-color:var(--gold2);background:linear-gradient(160deg,rgba(30,50,20,.95),rgba(13,44,34,.97));text-align:center}
+#lvlRays{font-size:70px;animation:float 2.4s infinite}
+#lvlTitle{font-family:'Reem Kufi';font-size:30px;color:var(--gold2);text-shadow:0 0 30px rgba(242,193,78,.6)}
+/* ---------- TOASTS ---------- */
+#toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:95;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(480px,92vw)}
+.toast{background:var(--glass2);border:1px solid var(--line2);border-left:4px solid var(--gold);border-radius:12px;padding:11px 18px;font-size:13px;font-weight:600;box-shadow:var(--sh);animation:toastIn .3s cubic-bezier(.2,1.4,.4,1);max-width:100%;text-align:center;line-height:1.5}
+.toast.ok{border-left-color:var(--ok)} .toast.bad{border-left-color:var(--bad)} .toast.info{border-left-color:var(--info)} .toast.warn{border-left-color:var(--warn)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.92)}to{opacity:1;transform:none}}
+.toast.out{animation:toastOut .3s forwards}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px)}}
+/* ---------- MOBILE ---------- */
+#joy{position:fixed;left:22px;bottom:96px;z-index:34;width:118px;height:118px;border-radius:50%;background:rgba(13,59,46,.4);border:2px solid var(--line);display:none;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold));transform:translate(-50%,-50%);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#mBtns{position:fixed;right:18px;bottom:96px;z-index:34;display:none;flex-direction:column;gap:10px}
+.mbtn{width:58px;height:58px;border-radius:50%;border:2px solid var(--line2);background:var(--glass2);color:var(--gold2);font-size:19px;font-weight:800;cursor:pointer;font-family:inherit}
+@media (pointer:coarse){#joy,#mBtns{display:flex}#joy{display:block}}
+@media (max-width:860px){
+  #hudLeft{width:190px;top:58px}#hudRight{width:160px;top:58px}#minimap{height:140px}
+  #logo span.txt{display:none}#clockDate{display:none}
+  .hbtn{width:44px;height:44px}.hbtn .l{display:none}
+  #hotbar{bottom:10px;gap:5px;padding:6px}
+  #chatPanel{width:calc(100vw - 24px);bottom:70px}
+  #phoneUI{right:8px;bottom:70px;width:250px;height:480px}
+  .need .vl{display:none}
+}
+@media (max-width:560px){#hudRight{display:none}#hudLeft{width:172px}.card{padding:9px}#mTitle{font-size:12px}}
+.kbd{display:inline-block;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:800;color:var(--gold2);margin:0 2px}
+.helpGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:13px;line-height:2}
+@media(max-width:600px){.helpGrid{grid-template-columns:1fr}}
+#bigMap{width:100%;border-radius:12px;border:1px solid var(--line2);background:#0a1f18;display:block}
+.absenRow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.absenRow b{color:var(--gold2)}
+input[type=file]{font-size:12px;color:var(--cream2)}
+input[type=range]{accent-color:var(--gold)}
+.admSlot{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;flex-wrap:wrap}
+.admSlot .sn{flex:1;min-width:130px;font-size:13px;font-weight:700}
+.admSlot .st{font-size:11px;color:var(--cream2);display:block}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div><div id="grain"></div>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="mosq">🕌</div>
+  <div class="bism ar">بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+  <h1>PESANTREN ALAM THALIBIN</h1>
+  <div class="sub">Ilmu • Amal • Adab • Ikhlas</div>
+  <div id="loadTrack"><div id="loadBar"></div></div>
+  <div id="loadStat">Menyiapkan dunia…</div>
+  <div id="loadTip">“Mendahulukan fardu ain sebelum memperbanyak amalan sunnah.” — Pedoman Thalibin</div>
+</div>
+
+<!-- AUTH -->
+<div id="auth" class="hidden">
+  <div class="authCard">
+    <div class="bism ar">بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+    <h2>Pesantren Alam Thalibin</h2>
+    <div class="tag">Dunia Santri 3D • 600 Bangunan • 120 Arketipe<br><span id="authMode" class="badge local">Mode Lokal</span></div>
+    <div class="tabs">
+      <button id="tabLogin" class="on">Masuk</button>
+      <button id="tabReg">Daftar Santri Baru</button>
+    </div>
+    <div id="regFields" class="hidden">
+      <div class="field"><label>Nama Lengkap</label><input id="authNama" maxlength="24" placeholder="cth: Muhammad Ahmad"></div>
+      <div class="field"><label>Kawasan</label><select id="authGender"><option value="putra">Santri Putra (Ikhwan)</option><option value="putri">Santri Putri (Akhwat)</option></select></div>
+    </div>
+    <div class="field"><label>Username</label><input id="authUser" maxlength="16" placeholder="username" autocomplete="username"></div>
+    <div class="field"><label>Kata Sandi</label><input id="authPass" type="password" maxlength="32" placeholder="••••••" autocomplete="current-password"></div>
+    <div id="authErr"></div>
+    <button id="authBtn" class="btn full">🕌 Masuk Pesantren</button>
+    <div id="authDemo">Mode lokal aktif (Supabase belum diisi di CFG). Akun demo:<br><b>admin/admin123</b> • <b>ahmad/1234</b> (putra) • <b>aisyah/1234</b> (putri) • <b>ustadz/1234</b> • <b>kyai/1234</b></div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div id="topbar" class="hidden">
+  <div id="logo"><span class="ic">🕌</span><span class="txt">THALIBIN</span><span id="netBadge" class="badge local">Lokal</span></div>
+  <div id="clockBox" title="Lihat kalender kegiatan">
+    <div id="clockTime">00:00</div>
+    <div><div id="clockDate">—</div><div id="clockHijri">—</div></div>
+  </div>
+  <select id="speedSel" title="Kecepatan waktu dunia"><option value="1">⏱ 1× Real</option><option value="60">⏩ 60×</option><option value="600">⏭ 600×</option></select>
+  <button class="tbtn" id="soundBtn" title="Suara">🔊</button>
+  <button class="tbtn" id="settingsBtn" title="Pengaturan">⚙️</button>
+  <button class="tbtn" id="helpBtn" title="Bantuan (H)">❓</button>
+  <button class="tbtn" id="logoutBtn" title="Keluar">🚪</button>
+</div>
+
+<!-- HUD -->
+<div id="hudLeft" class="hidden">
+  <div class="card" id="playerCard">
+    <div id="pAvatar">🧕</div>
+    <div style="flex:1;min-width:0">
+      <div id="pName">—</div><div id="pRank">Santri • Tingkat 1</div>
+      <div id="xpWrap"><div id="xpBar"></div></div><div id="xpText">0 / 100 XP</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="need" id="needHunger"><span class="ic">🍚</span><div class="tr"><div class="fl"></div></div><span class="vl">100</span></div>
+    <div class="need" id="needThirst"><span class="ic">💧</span><div class="tr"><div class="fl"></div></div><span class="vl">100</span></div>
+    <div class="need" id="needEnergy"><span class="ic">⚡</span><div class="tr"><div class="fl"></div></div><span class="vl">100</span></div>
+    <div class="need" id="needHealth"><span class="ic">❤️</span><div class="tr"><div class="fl"></div></div><span class="vl">100</span></div>
+  </div>
+  <div class="card" id="wallet">
+    <div class="coin"><span class="ci">🪙</span><div><b id="walletD">0</b><span>Dinar</span></div></div>
+    <div class="coin"><span class="ci">🥈</span><div><b id="walletR">0</b><span>Dirham</span></div></div>
+  </div>
+  <div id="chips"></div>
+</div>
+
+<div id="hudRight" class="hidden">
+  <canvas id="minimap" width="212" height="190" title="Peta (M)"></canvas>
+  <div class="card" id="missionCard">
+    <div id="mKicker">Misi Saat Ini</div>
+    <div id="mTitle">—</div><div id="mDesc">—</div>
+    <div id="mLoc"></div><div id="mTimer"></div>
+    <div id="mBtns"><button class="btn small" id="mBtn">📍 Ikuti</button><button class="btn small ghost" id="mSkip">Lewati</button></div>
+  </div>
+</div>
+
+<div id="eventBanner"></div>
+<div id="interactPrompt"><b>E</b><span id="interactText">Interaksi</span></div>
+
+<div id="hotbar" class="hidden">
+  <button class="hbtn" data-emote="wudhu"><span class="i">🚰</span><span class="l">Wudhu</span></button>
+  <button class="hbtn" data-emote="sholat"><span class="i">🕌</span><span class="l">Sholat</span></button>
+  <button class="hbtn" data-emote="ngaji"><span class="i">📖</span><span class="l">Ngaji</span></button>
+  <button class="hbtn" data-emote="salim"><span class="i">🤝</span><span class="l">Salim</span></button>
+  <button class="hbtn" data-emote="sapa"><span class="i">👋</span><span class="l">Sapa</span></button>
+  <button class="hbtn" id="chatToggle"><span class="i">💬</span><span class="l">Chat</span></button>
+  <button class="hbtn" id="phoneBtn"><span class="i">📱</span><span class="l">HP</span></button>
+  <button class="hbtn" id="vehicleBtn"><span class="i">🛵</span><span class="l">Kendaraan</span></button>
+  <button class="hbtn hidden" id="adminBtn"><span class="i">🛡️</span><span class="l">Admin</span></button>
+</div>
+
+<!-- CHAT -->
+<div id="chatPanel">
+  <div id="chatHead"><span class="t">💬 Musyawarah</span><span id="chatTabs"></span><button class="x" id="chatClose" style="width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--cream);cursor:pointer">✕</button></div>
+  <div id="chatLog"></div>
+  <div id="chatIn"><input id="chatInput" maxlength="140" placeholder="Tulis pesan beradab…"><button class="btn small" id="chatSend">➤</button></div>
+</div>
+
+<!-- PRAYER HUD -->
+<div id="prayHUD"><div id="prayPhase">Qiyam</div><div id="prayRakaat">Rakaat 1 / 4</div><div id="prayText ar"></div><div id="prayBar"><div id="prayBarF"></div></div><div style="font-size:11px;color:var(--cream2);margin-top:10px">Esc untuk membatalkan</div></div>
+
+<!-- PANELS -->
+<div class="overlay" id="panelPrayer"><div class="panel" style="width:min(440px,94vw)">
+  <div class="pHead"><h3>🕌 Dirikan Sholat</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody">
+    <div class="note gold" id="prayerInfo">—</div>
+    <div class="field"><label>Jumlah Rakaat</label><select id="prayerRakaat"><option value="2">2 Rakaat — Subuh</option><option value="3">3 Rakaat — Maghrib</option><option value="4">4 Rakaat — Zuhur / Ashar / Isya</option><option value="t2">Tarawih — 2 rakaat (ulang hingga 20)</option><option value="w1">Witir — 1 rakaat</option><option value="w3">Witir — 3 rakaat</option></select></div>
+    <div id="qiblaInfo" class="note">—</div>
+    <button class="btn full" id="prayerStart">🤲 Takbiratul Ihram</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="panelQuiz"><div class="panel" style="width:min(560px,94vw)">
+  <div class="pHead"><h3>📝 Kuis Kelas</h3></div>
+  <div class="pBody"><div id="quizProg"></div><div id="quizQ"></div><div id="quizOpts"></div><div id="quizFoot" style="margin-top:10px"></div></div>
+</div></div>
+
+<div class="overlay" id="panelShop"><div class="panel">
+  <div class="pHead"><h3 id="shopTitle">🏪 Kantin</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody"><div class="note" id="shopNote"></div><div id="shopItems"></div></div>
+</div></div>
+
+<div class="overlay" id="panelProperty"><div class="panel">
+  <div class="pHead"><h3>🏠 Kamar / Rumah</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody" id="propBody"></div>
+</div></div>
+
+<div class="overlay" id="panelVehicles"><div class="panel">
+  <div class="pHead"><h3>🛵 Dealer Kendaraan Listrik</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody" id="vehBody"></div>
+</div></div>
+
+<div class="overlay" id="panelCalendar"><div class="panel wide">
+  <div class="pHead"><h3>📅 Kalender Kegiatan 1448–1449 H</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody" id="calBody"></div>
+</div></div>
+
+<div class="overlay" id="panelMap"><div class="panel wide">
+  <div class="pHead"><h3>🗺️ Peta Komplek Pesantren</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody">
+    <div style="display:flex;gap:8px;margin-bottom:10px"><input id="mapSearch" class="field" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--cream);font-family:inherit" placeholder="Cari bangunan… (masjid, kantin, kelas, UKS)"><button class="btn small" id="mapClearWp">Hapus Penanda</button></div>
+    <canvas id="bigMap" width="860" height="560"></canvas>
+    <div id="mapList" style="max-height:150px;overflow-y:auto;margin-top:10px"></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="panelSettings"><div class="panel" style="width:min(460px,94vw)">
+  <div class="pHead"><h3>⚙️ Pengaturan</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody">
+    <div class="field"><label>Kecepatan Waktu (1× = waktu nyata 24 jam)</label><select id="setSpeed"><option value="1">1× — Waktu Nyata</option><option value="60">60× — Demo (1 menit = 1 jam)</option><option value="600">600× — Demo Cepat</option></select></div>
+    <div class="field"><label>Kualitas Grafis</label><select id="setQuality"><option value="low">Rendah</option><option value="med" selected>Sedang</option><option value="high">Tinggi</option></select></div>
+    <div class="field"><label>Volume Suara</label><input type="range" id="setVol" min="0" max="100" value="70"></div>
+    <div class="field"><label><input type="checkbox" id="setLock" style="width:auto;margin-right:8px">Kunci pointer saat klik dunia (mouse look)</label></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn small ghost" id="btnUnstuck">🧭 Reset Posisi</button>
+      <button class="btn small ghost" id="btnRestart">🔄 Mulai Ulang Karakter</button>
+      <button class="btn small danger" id="btnWipe">🗑 Hapus Data Lokal</button>
+    </div>
+  </div>
+</div></div>
+
+<div class="overlay" id="panelHelp"><div class="panel">
+  <div class="pHead"><h3>❓ Panduan Santri</h3><button class="x" data-close>✕</button></div>
+  <div class="pBody">
+    <div class="helpGrid">
+      <div><span class="kbd">W A S D</span> Bergerak</div><div><span class="kbd">Shift</span> Berlari</div>
+      <div><span class="kbd">E</span> Interaksi / masuk pintu</div><div><span class="kbd">F</span> Memukul (berdosa & kena sanksi!)</div>
+      <div><span class="kbd">Space</span> Lompat</div><div><span class="kbd">Mouse drag</span> Putar kamera</div>
+      <div><span class="kbd">Scroll</span> Zoom</div><div><span class="kbd">M</span> Peta • <span class="kbd">C</span> Chat</div>
+      <div><span class="kbd">H</span> Bantuan</div><div><span class="kbd">Esc</span> Tutup / batal</div>
+    </div>
+    <div class="note gold" style="margin-top:14px">🕌 <b>Alur hidup:</b> ikuti jadwal (opsional) → naik tingkat <b>Santri 1–12</b> → <b>Asatidz 1–7</b> → <b>Kyai</b> (masa khidmah 5 tahun). Sholat wajib <b>berwudu</b> (dekat kran 🚰) dan <b>menghadap kiblat</b> (kompas 🧭). Malam wajib tidur — begadang menurunkan kesehatan hingga sakit dan dirawat di UKS 1–20 hari (tidak bisa login). Gaji tanggal 1: santri 10–15 dinar (bisa nihil!), asatidz 60–90, kyai 150–300. SPP santri 1–3 dinar; biaya hidup asatidz 5–8 dinar. 1 dinar = 10 dirham.</div>
+    <div class="note warn">⚠️ Kawasan putra & putri terpisah — Anda tidak bisa memasuki kawasan lawan jenis. HP hanya aktif saat libur/perpulangan. Memukul/membunuh santri lain = denda atau larangan login 7–17 hari. Saat perpulangan tidak ada misi — bebas eksplorasi!</div>
+  </div>
+</div></div>
+
+<div class="overlay" id="panelAdmin"><div class="panel wide">
+  <div class="pHead"><h3>🛡️ Panel Admin Pengasuh</h3><button class="x" data-close>✕</button></div>
+  <div class="pTabs">
+    <button class="ptab on" data-adm="schedule">📅 Jadwal & Misi</button>
+    <button class="ptab" data-adm="quiz">📝 Kuis</button>
+    <button class="ptab" data-adm="audio">🔊 Audio</button>
+    <button class="ptab" data-adm="players">👥 Pemain</button>
+    <button class="ptab" data-adm="announce">📢 Pengumuman</button>
+    <button class="ptab" data-adm="stats">📊 Statistik</button>
+  </div>
+  <div class="pBody">
+    <div id="admSchedule" class="admView"></div>
+    <div id="admQuiz" class="admView hidden"></div>
+    <div id="admAudio" class="admView hidden"></div>
+    <div id="admPlayers" class="admView hidden"></div>
+    <div id="admAnnounce" class="admView hidden"></div>
+    <div id="admStats" class="admView hidden"></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="panelLevel"><div class="panel" style="width:min(420px,92vw)">
+  <div class="pBody" style="text-align:center;padding:34px">
+    <div id="lvlRays">🌟</div><div id="lvlTitle">Naik Tingkat!</div>
+    <p id="lvlDesc" style="color:var(--cream2);margin:12px 0;line-height:1.7"></p>
+    <button class="btn" data-close>Alhamdulillah 🤲</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="absenModal"><div class="panel" style="width:min(400px,94vw)">
+  <div class="pHead"><h3>📋 Absensi Kelas</h3></div>
+  <div class="pBody">
+    <div class="note">Setiap masuk kelas wajib mengisi absen — Pedoman Thalibin bagian I.</div>
+    <div id="absenInfo"></div>
+    <button class="btn full" id="absenSend" style="margin-top:14px">✍️ Kirim Absen — Hadir</button>
+  </div>
+</div></div>
+
+<!-- PHONE -->
+<div id="phoneUI">
+  <div id="phoneNotch"></div><div id="phoneTime">—</div>
+  <div id="phoneScreen">
+    <div class="phView on" id="phHome">
+      <div class="appGrid">
+        <button class="app" data-app="cam"><span class="ai" style="background:linear-gradient(135deg,#3a7bd5,#2b5876)">📷</span><span>Kamera</span></button>
+        <button class="app" data-app="contact"><span class="ai" style="background:linear-gradient(135deg,#11998e,#38ef7d)">📞</span><span>Kontak</span></button>
+        <button class="app" data-app="msg"><span class="ai" style="background:linear-gradient(135deg,#f2994a,#f2c94c)">💬</span><span>Pesan</span></button>
+        <button class="app" data-app="cal"><span class="ai" style="background:linear-gradient(135deg,#c4572e,#e5484d)">📅</span><span>Jadwal</span></button>
+        <button class="app" data-app="gal"><span class="ai" style="background:linear-gradient(135deg,#8e2de2,#4a00e0)">🖼️</span><span>Galeri</span></button>
+        <button class="app" data-app="qib"><span class="ai" style="background:linear-gradient(135deg,#0d3b2e,#1c6b52)">🧭</span><span>Kiblat</span></button>
+      </div>
+    </div>
+    <div class="phView" id="phCam"><button class="phBack">‹ Kembali</button><p style="font-size:11px;color:#9ab;margin-bottom:8px">Arahkan kamera dunia lalu potret. Foto tersimpan di galeri.</p><button class="btn full small" id="camShot">📸 Potret Dunia</button><div id="camPreview" style="margin-top:8px"></div></div>
+    <div class="phView" id="phContact"><button class="phBack">‹ Kembali</button><div id="contactList"></div></div>
+    <div class="phView" id="phMsg"><button class="phBack">‹ Kembali</button><p style="font-size:11px;color:#9ab">Membuka chat pesantren…</p></div>
+    <div class="phView" id="phCal"><button class="phBack">‹ Kembali</button><div id="phCalList" style="font-size:11.5px;line-height:1.9;color:#cde"></div></div>
+    <div class="phView" id="phGal"><button class="phBack">‹ Kembali</button><div id="gallery"></div></div>
+    <div class="phView" id="phQib"><button class="phBack">‹ Kembali</button><div style="text-align:center;padding:16px"><div style="font-size:52px" id="qibArrow">🧭</div><p style="font-size:12px;color:#9ab;margin-top:8px">Arah kiblat ±295° (barat laut). Hadapkan wajah Anda ke arah panah saat sholat.</p></div></div>
+  </div>
+  <div id="phoneHome"><button id="phoneCloseBtn" title="Tutup HP"></button></div>
+</div>
+
+<!-- STATE SCREENS -->
+<div class="stateScreen" id="screenSick">
+  <div class="big">🏥</div><h2>Dirawat di UKS</h2>
+  <p id="sickDesc">Kesehatan Anda jatuh. Sesuai tata tertib pesantren, santri yang sakit dirawat di UKS dan <b>tidak dapat login</b> hingga sembuh. Lama perawatan 1–20 hari tergantung parah sakit. Obat dari UKS mempercepat penyembuhan.</p>
+  <div class="countdown" id="sickCountdown">—</div>
+  <div id="sickMeds" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div>
+  <button class="btn ghost small" id="sickLogout">Keluar</button>
+</div>
+<div class="stateScreen" id="screenBan">
+  <div class="big">⚖️</div><h2>Sanksi Ta'zir</h2>
+  <p id="banDesc">—</p>
+  <div class="countdown" id="banCountdown">—</div>
+  <div id="banPayWrap"></div>
+  <button class="btn ghost small" id="banLogout">Keluar</button>
+</div>
+<div class="stateScreen" id="screenSleep">
+  <div id="sleepStars"></div>
+  <div class="big">🌙</div><h2>Tidur…</h2>
+  <p>Energi dan kesehatan pulih. Bangun untuk melanjutkan aktivitas.<br><span class="ar" style="font-size:19px;color:var(--gold2)">بِاسْمِكَ اللّٰهُمَّ أَمُوْتُ وَأَحْيَا</span></p>
+  <button class="btn" id="wakeBtn">☀️ Bangun</button>
+</div>
+
+<!-- MOBILE -->
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="mBtns"><button class="mbtn" id="btnE">E</button><button class="mbtn" id="btnF">👊</button><button class="mbtn" id="btnJump">⤴</button></div>
+
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/part1-world.js"></script>
+<script src="js/part2-game.js"></script>
+<script src="js/part3-ui.js"></script>
+</body>
+</html>
