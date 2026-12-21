@@ -498,9 +498,22 @@ const UI = {
     $('admAudio').querySelectorAll('input[type=file]').forEach(inp=>inp.onchange=()=>{
       const f=inp.files[0];if(!f)return;
       if(f.size>2*1024*1024){UI.toast('File maks 2 MB (disimpan sebagai data di database).','bad');return}
-      const r=new FileReader();
-      r.onload=async()=>{await Net.setAudio(inp.dataset.slot,{nama:f.name,data_url:r.result,enabled:true,uploaded_by:G.me.id});await G.reloadAudio();UI.toast('🔊 Audio '+inp.dataset.slot+' terpasang & aktif!','ok');UI.admAudio()};
-      r.readAsDataURL(f);
+      const slot=inp.dataset.slot;
+(async()=>{
+  let url;
+  if(Net.mode==='cloud'){
+    const path=slot+'_'+Date.now()+'_'+f.name.replace(/[^\w.\-]/g,'_');
+    const{error}=await Net.sb.storage.from('audio').upload(path,f,{upsert:true,contentType:f.type});
+    if(error){UI.toast('Upload gagal: '+error.message,'bad');return}
+    url=Net.sb.storage.from('audio').getPublicUrl(path).data.publicUrl;
+  }else{
+    url=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)});
+  }
+  await Net.setAudio(slot,{nama:f.name,data_url:url,enabled:true,uploaded_by:G.me.id});
+  await G.reloadAudio();
+  UI.toast('🔊 Audio '+slot+' terpasang & aktif!','ok');
+  UI.admAudio();
+})();
     });
     $('admAudio').querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>{const a=assets.find(x=>x.slot===b.dataset.test);if(a)AudioSys.playSlot(a.data_url,false)});
     $('admAudio').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const a=assets.find(x=>x.slot===b.dataset.tog);if(a){await Net.setAudio(a.slot,{...a,enabled:!a.enabled});await G.reloadAudio();UI.admAudio()}});
